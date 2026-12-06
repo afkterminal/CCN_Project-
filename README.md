@@ -7,6 +7,11 @@ Press **R** to restart, or **Escape** to quit.
 
 ## Run on Windows
 
+Download and extract the GitHub repository ZIP, then double-click **Launch
+Server.cmd**. It launches only the server using the included
+`dist/SoccerCatchServer.exe`; Python is not required. The Python setup below is
+for running or editing the source instead.
+
 On the current development machine, Python and Pygame are already installed
 in the project's `.venv`. Paste these two commands into PowerShell, even if
 your terminal starts in `C:\Users\shaga`:
@@ -18,6 +23,20 @@ Set-Location 'C:\Users\shaga\OneDrive\Desktop\hackthon 2026\CCN_Project'
 
 Use `server.py --local` for keyboard-only play.
 WASD and arrow keys move the basket. The window must have keyboard focus.
+
+To demonstrate client-server play, leave the server running and open a second
+PowerShell terminal in this directory:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-client.txt
+.\.venv\Scripts\python.exe client.py 127.0.0.1
+```
+
+The teammate's client captures WASD or arrow keys through `pynput`. The net
+moves in the **Game Server** window. Press R to restart after a miss; Escape
+closes the controller. The server stays open for reconnection.
+For two computers, run `client.py SERVER_LAN_IP` on the controller PC
+(install `requirements-client.txt` there). Both programs default to port 5000.
 
 For a fresh checkout on another computer, install Python 3.13, open PowerShell
 in that checkout's directory, and run the following. `python` must refer to that
@@ -31,6 +50,23 @@ python -m venv .venv
 
 ## Teammate's controller integration
 
+For the presentation, your computer runs only the server and displays the game.
+Your teammate's computer runs only their client and captures keyboard input.
+Before presenting:
+
+1. Connect both computers to the same network that permits device-to-device connections.
+2. Start your server, then run `ipconfig` and share your active adapter's IPv4 address.
+3. Your teammate sets their client's destination to that address and TCP port **5000**.
+4. Allow the server through Windows Firewall for the network you are using if prompted.
+5. Check that the game shows `CONTROLLER: <address>`, then demonstrate movement,
+   a catch increasing the score, a miss ending the game, and R restarting it.
+
+The game starts falling balls as soon as the server launches. Press R after the
+client connects to begin the demonstration from a fresh game. Your teammate's
+client must send `r` or the JSON restart action for remote restart; you can also
+press R in the server window. Local TCP tests pass; the actual teammate client
+and presentation network still need this rehearsal.
+
 The supplied `Sockets/3-SocketGameInput/GameServer.py` is the starting reference:
 the game retains its Pygame display, TCP input receiver, WASD controls, and
 separate network/game execution. The display runs on the main thread and the
@@ -43,8 +79,10 @@ address, replacing its automatic local-IP detection. Both computers need network
 access to each other; allow Python's inbound TCP port 5000 on the private network
 if Windows Firewall prompts. No internet connection is needed to play.
 
-The teammate owns the controller implementation. No controller app is included.
-The game accepts the existing starter's raw UTF-8 bytes, with no newline needed:
+The teammate's `client.py` sends newline-delimited JSON key states 30 times per
+second, including an empty state when keys are released.
+The teammate's starter controller also works: the game accepts its raw UTF-8
+bytes, with no newline needed:
 
 | Byte | Action |
 | --- | --- |
@@ -79,8 +117,48 @@ also works while a controller is connected.
 ```
 
 The tests cover catching, losing, progression, restart, input bounds, actual TCP
-starter input, reconnecting, and JSON framing. A two-computer test with the
-teammate's controller is still needed before the class demo.
+starter input, reconnecting, JSON framing, and the included controller sending
+key input through TCP to move the game basket and restart after a miss.
+A two-computer test on the demo network is still needed before the class demo.
+
+## Standalone Windows executable
+
+`SoccerCatchServer.exe` bundles the server and its Python/Pygame dependencies.
+The presentation computer can run this file without installing Python. Build it
+on Windows from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m ensurepip
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+powershell -NoProfile -ExecutionPolicy Bypass -File '.\Build Server.ps1'
+```
+
+The output is `dist/SoccerCatchServer.exe`. Double-click it to launch the game
+and TCP server on port 5000. Keep its console open; closing it stops the server.
+The console also reports errors such as an occupied port.
+
+The tested executable is included in `dist/SoccerCatchServer.exe` in the
+repository. Download the repository ZIP and extract it, or open that file on
+GitHub and choose **Download raw file**. Run it locally; the GitHub webpage
+itself does not run the server. Other build output is ignored by Git. Rebuild
+and retest the executable whenever the server source changes.
+
+## Feature checklist
+
+| Requirement | Implementation / demonstration |
+| --- | --- |
+| Client-server connection (3 pts) | `client.py` connects by TCP to `ControllerServer` in `network.py`. |
+| Client captures and sends keys (3 pts) | Controller reads WASD/arrows and sends held directions at 30 Hz. |
+| Server receives client data (3 pts) | Receiver parses TCP messages and shares the current input under a lock. |
+| Threads manage GUI and server (2 pts) | `server.py` runs the Pygame/game loop on the main thread; `network.py` runs the receiver on a worker thread. |
+| Bucket moves from client input (2 pts) | Server passes received directions to `Game.update()`. |
+| Random objects (1 pt) | Soccer balls spawn at random horizontal positions. |
+| Falling speed increases (1 pt) | Ball speed increases every 12 seconds of active play. |
+| Bucket speed increases (1 pt) | Basket speed increases at the same level changes. |
+| Collision detection (1 pt) | A ball crossing the basket rim is caught and removed. |
+| First object reaching bottom ends game (1 pt) | First missed ball freezes play and shows the game-over screen. |
+| Functional scoreboard (1 pt) | Each catch adds one; the GUI shows the current and final scores. |
+| Restart after finishing | R in either window clears score, balls, difficulty, and game-over state. |
 
 ## Repository authorship
 

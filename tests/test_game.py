@@ -5,6 +5,8 @@ import unittest
 
 from game import Game, Ball, HEIGHT, WIDTH, BASKET_WIDTH
 from network import ControllerServer
+from client import Controller
+import threading
 
 
 class GameTests(unittest.TestCase):
@@ -98,6 +100,45 @@ class NetworkTests(unittest.TestCase):
         self.wait_for(lambda s: s[0] == {'right'})
         self.client.sendall(b'{"keys":[]}\n')
         self.wait_for(lambda s: not s[0])
+
+    def test_controller_drives_game_and_restarts_after_miss(self):
+        self.client.close()
+        controller = Controller('127.0.0.1', self.server.port)
+        controller.connect()
+        sender = threading.Thread(target=controller.send_loop, daemon=True)
+        try:
+            controller.press('right')
+            sender.start()
+            keys, _, peer, _ = self.wait_for(lambda s: s[0] == {'right'})
+            self.assertIsNotNone(peer)
+            self.assertTrue(self.server.thread.is_alive())
+            game = Game()
+            old_x = game.x
+            game.update(0.1, keys)
+            self.assertGreater(game.x, old_x)
+            controller.release('right')
+            keys, _, _, _ = self.wait_for(lambda s: not s[0])
+            old_x = game.x
+            game.update(0.1, keys)
+            self.assertEqual(game.x, old_x)
+            game.balls = [Ball(20, HEIGHT - 19)]
+            game.update(0.03, set())
+            self.assertTrue(game.over)
+            controller.restart()
+            _, restart, _, _ = self.wait_for(lambda s: s[1])
+            if restart:
+                game.reset()
+            self.assertFalse(game.over)
+            self.assertEqual(game.score, 0)
+            controller.press('left')
+            keys, _, _, _ = self.wait_for(lambda s: s[0] == {'left'})
+            old_x = game.x
+            game.update(0.1, keys)
+            self.assertLess(game.x, old_x)
+        finally:
+            controller.running = False
+            sender.join(timeout=1)
+            controller.close()
 
 
 if __name__ == '__main__':

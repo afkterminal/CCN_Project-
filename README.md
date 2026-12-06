@@ -110,6 +110,44 @@ Every JSON object ends with `\n`. Directions are `left`, `right`, `up`, `down`.
 JSON movement expires after one second without an update. Local keyboard input
 also works while a controller is connected.
 
+## GlobalProtect and connection timeouts
+
+When the server is off campus and the controller is at Kent State, the client
+must use the server computer's **GlobalProtect-assigned IPv4 address** and TCP
+port **5000**. The home Wi-Fi address is for the home network. A VPN address can
+change after reconnecting; check it again before presenting.
+
+The server already listens on all IPv4 interfaces by default. Start
+`SoccerCatchServer.exe` and keep both its game and console windows open.
+Connecting to GlobalProtect alone does not confirm that Kent's network allows
+incoming connections from a campus computer to a VPN-connected computer.
+
+On the development server, Windows Firewall was configured to allow the
+downloaded `SoccerCatchServer.exe` on **TCP port 5000**, restricted to the active
+**GlobalProtect adapter and its VPN IPv4 address**. The two broader app rules
+were disabled. The rule applies to that executable's exact location; moving
+the executable, changing its name, or reconnecting with a different VPN address
+requires checking the rule again. Firewall changes require Windows administrator
+approval and are local machine settings: downloading or updating this repository
+does not install them.
+
+If a client times out:
+
+1. Confirm the server is open and the client has the current VPN IPv4 address
+   and matching port.
+2. Check Windows Firewall's inbound rule for the exact executable location,
+   TCP port, VPN adapter, and current VPN address. GlobalProtect can be classified
+   as a Public network, so a Private-only rule may not apply.
+3. Retry from the teammate's computer. A successful connection from the server
+   computer to itself confirms that it is listening, but does not verify the
+   remote network route.
+4. If it still times out, ask Kent IT whether campus clients may connect to
+   GlobalProtect-connected student computers on TCP port 5000.
+
+Local game/client tests and the executable smoke check pass. A successful
+connection from the teammate's campus computer is still needed to confirm this
+presentation setup.
+
 ## Verify
 
 ```powershell

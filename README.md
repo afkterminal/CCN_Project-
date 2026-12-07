@@ -3,7 +3,7 @@
 Pygame game/server for the CS 35201 bucket-catch project. Move a basket net to
 catch falling soccer balls. Each catch scores one point. The first ball to touch
 the bottom ends the game. Ball speed and basket speed increase every 12 seconds.
-Press **R** to restart, or **Escape** to quit.
+Press **R on the client** to restart. Escape in the server window closes it.
 
 ## Run on Windows
 
@@ -22,7 +22,9 @@ Set-Location 'C:\Users\shaga\OneDrive\Desktop\hackthon 2026\CCN_Project'
 ```
 
 Use `server.py --local` for keyboard-only play.
-WASD and arrow keys move the basket. The window must have keyboard focus.
+Only in `--local` mode do WASD/arrows and R in the game window control the game.
+During normal network play, movement and restart come exclusively from the
+client, even when the server window has keyboard focus.
 
 To demonstrate client-server play, leave the server running and open a second
 PowerShell terminal in this directory:
@@ -63,8 +65,8 @@ Before presenting:
 
 The game starts falling balls as soon as the server launches. Press R after the
 client connects to begin the demonstration from a fresh game. Your teammate's
-client must send `r` or the JSON restart action for remote restart; you can also
-press R in the server window. Local TCP tests pass; the actual teammate client
+client must send `r` or the JSON restart action for remote restart. The server
+window ignores movement and restart keys in network mode. Local TCP tests pass; the actual teammate client
 and presentation network still need this rehearsal.
 
 The supplied `Sockets/3-SocketGameInput/GameServer.py` is the starting reference:
@@ -107,8 +109,8 @@ format consistently. Send the full held-key state about 20-30 times per second:
 ```
 
 Every JSON object ends with `\n`. Directions are `left`, `right`, `up`, `down`.
-JSON movement expires after one second without an update. Local keyboard input
-also works while a controller is connected.
+JSON movement expires after one second without an update. Local movement and
+restart input are enabled only when launching with `--local` (no network socket).
 
 ## GlobalProtect and connection timeouts
 
@@ -196,7 +198,7 @@ and retest the executable whenever the server source changes.
 | Collision detection (1 pt) | A ball crossing the basket rim is caught and removed. |
 | First object reaching bottom ends game (1 pt) | First missed ball freezes play and shows the game-over screen. |
 | Functional scoreboard (1 pt) | Each catch adds one; the GUI shows the current and final scores. |
-| Restart after finishing | R in either window clears score, balls, difficulty, and game-over state. |
+| Restart after finishing | R on the client clears score, balls, difficulty, and game-over state. Local R works only with `--local`. |
 
 ## Repository authorship
 

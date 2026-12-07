@@ -31,7 +31,7 @@ def soccer_ball(surface, ball):
     pygame.draw.circle(surface, (205, 222, 212), (x, y), BALL_RADIUS, 1)
 
 
-def draw(screen, game, fonts, peer):
+def draw(screen, game, fonts, peer, local=False):
     small, medium, large = fonts
     screen.fill((13, 39, 34))
     for i in range(8):
@@ -62,9 +62,10 @@ def draw(screen, game, fonts, peer):
     screen.blit(net, (x, y))
     pygame.draw.line(screen, MINT, (x - 4, y), (x + w + 4, y), 6)
     pygame.draw.rect(screen, (9, 28, 26), (0, HEIGHT - 26, WIDTH, 26))
-    status = f'CONTROLLER: {peer}' if peer else 'LOCAL PLAY / WAITING FOR CONTROLLER'
+    status = 'LOCAL PLAY' if local else (f'CONTROLLER: {peer}' if peer else 'WAITING FOR CONTROLLER')
     text(screen, small, status, (16, HEIGHT - 23), (146, 180, 161))
-    text(screen, small, 'WASD / ARROWS  |  R RESTART  |  ESC QUIT', (510, HEIGHT - 23), (146, 180, 161))
+    controls = 'WASD / ARROWS | R RESTART | ESC QUIT' if local else 'CLIENT CONTROLS GAME | ESC CLOSE SERVER'
+    text(screen, small, controls, (510, HEIGHT - 23), (146, 180, 161))
     if game.over:
         veil = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         veil.fill((4, 17, 15, 205))
@@ -72,7 +73,8 @@ def draw(screen, game, fonts, peer):
         text(screen, small, 'FULL TIME', (WIDTH // 2, 243), MINT, True)
         text(screen, large, 'ONE BALL GOT AWAY', (WIDTH // 2, 292), center=True)
         text(screen, medium, f'{game.score} BALLS CAUGHT', (WIDTH // 2, 350), MINT, True)
-        text(screen, small, 'Press R to play again', (WIDTH // 2, 408), center=True)
+        restart_hint = 'Press R to play again' if local else 'Press R on the client to play again'
+        text(screen, small, restart_hint, (WIDTH // 2, 408), center=True)
 
 
 def main():
@@ -104,16 +106,17 @@ def main():
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         running = False
-                    elif event.key == pygame.K_r:
+                    elif args.local and event.key == pygame.K_r:
                         game.reset()
-            pressed = pygame.key.get_pressed()
             keys = set()
-            for direction, codes in {'left': (pygame.K_a, pygame.K_LEFT),
-                                     'right': (pygame.K_d, pygame.K_RIGHT),
-                                     'up': (pygame.K_w, pygame.K_UP),
-                                     'down': (pygame.K_s, pygame.K_DOWN)}.items():
-                if any(pressed[code] for code in codes):
-                    keys.add(direction)
+            if args.local:
+                pressed = pygame.key.get_pressed()
+                for direction, codes in {'left': (pygame.K_a, pygame.K_LEFT),
+                                         'right': (pygame.K_d, pygame.K_RIGHT),
+                                         'up': (pygame.K_w, pygame.K_UP),
+                                         'down': (pygame.K_s, pygame.K_DOWN)}.items():
+                    if any(pressed[code] for code in codes):
+                        keys.add(direction)
             peer = None
             if server:
                 remote, restart, peer, quit_requested = server.snapshot()
@@ -123,7 +126,7 @@ def main():
                 if quit_requested:
                     running = False
             game.update(dt, keys)
-            draw(screen, game, fonts, peer)
+            draw(screen, game, fonts, peer, local=args.local)
             pygame.display.flip()
     finally:
         if server:
